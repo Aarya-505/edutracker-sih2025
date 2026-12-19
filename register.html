@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduTracker - Register</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #e0f7fa; color: #1b1b1b; margin: 0; padding: 0; }
+    .container { max-width: 400px; margin: 60px auto; background: #fff; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.12); padding: 32px; }
+    h2 { color: #00bcd4; text-align: center; }
+    label { display: block; margin: 18px 0 6px; }
+    input, select { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #ccc; }
+    button { width: 100%; margin-top: 22px; padding: 12px; background: linear-gradient(45deg, #00bcd4, #4caf50); color: #fff; border: none; border-radius: 6px; font-size: 1.1rem; cursor: pointer; }
+    .switch { text-align: center; margin-top: 18px; }
+    .switch a { color: #00bcd4; text-decoration: none; }
+    .switch a:hover { color: #4caf50; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Register</h2>
+    <form id="register-form" autocomplete="off">
+      <label for="register-username">Email</label>
+      <input type="email" id="register-username" name="username" required autocomplete="off" placeholder="Enter your email">
+      <label for="register-password">Password</label>
+      <input type="password" id="register-password" name="password" required autocomplete="off">
+      <label for="register-role">Role</label>
+      <select id="register-role" name="role" required>
+        <option value="" disabled selected>Select role</option>
+        <option value="student">Student</option>
+        <option value="faculty">Faculty</option>
+      </select>
+      <button type="submit" id="register-btn">Register</button>
+    </form>
+    <div class="switch">
+      Already have an account? <a href="login.html" target="_blank">Login</a>
+    </div>
+    <div id="register-msg" style="margin-top:18px;color:#d32f2f;text-align:center;"></div>
+  </div>
+  <script>
+document.addEventListener('DOMContentLoaded', function() {
+  const form = document.getElementById('register-form');
+  const btn = document.getElementById('register-btn');
+  form.onsubmit = async function(e) {
+    e.preventDefault();
+    btn.disabled = true;
+    const username = document.getElementById('register-username').value.trim();
+    const password = document.getElementById('register-password').value;
+    const role = document.getElementById('register-role').value;
+    const msgDiv = document.getElementById('register-msg');
+    // Validation (email for both roles)
+    if (!role) {
+      msgDiv.innerText = 'Please select a role.';
+      btn.disabled = false;
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(username)) {
+      msgDiv.innerText = 'Please enter a valid email address.';
+      btn.disabled = false;
+      return;
+    }
+    if (password.length < 8) {
+      msgDiv.innerText = 'Password must be at least 8 characters.';
+      btn.disabled = false;
+      return;
+    }
+    if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      msgDiv.innerText = 'Password must include uppercase, lowercase, digit, and special character.';
+      btn.disabled = false;
+      return;
+    }
+    try {
+      const res = await fetch('/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password, role }),
+        credentials: 'include'
+      });
+      const data = await res.json();
+      msgDiv.innerText = data.msg || data.error || 'Registration failed. Please check your details.';
+      console.log('Register response:', data);
+      if ((data.role === 'student' || data.role === 'faculty') && !data.error) {
+        alert('Registration successful! Please login.');
+        window.location.href = 'login.html';
+      }
+    } catch (err) {
+      msgDiv.innerText = 'Registration failed. Please try again.';
+      console.error('Registration error:', err);
+    }
+    btn.disabled = false;
+  };
+});
+  </script>
+</body>
+</html>

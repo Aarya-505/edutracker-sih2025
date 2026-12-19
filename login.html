@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduTracker - Login</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #e0f7fa; color: #1b1b1b; margin: 0; padding: 0; }
+    .container { max-width: 400px; margin: 60px auto; background: #fff; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.12); padding: 32px; }
+    h2 { color: #00bcd4; text-align: center; }
+    label { display: block; margin: 18px 0 6px; }
+    input, select { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #ccc; }
+    button { width: 100%; margin-top: 22px; padding: 12px; background: linear-gradient(45deg, #00bcd4, #4caf50); color: #fff; border: none; border-radius: 6px; font-size: 1.1rem; cursor: pointer; }
+    .switch { text-align: center; margin-top: 18px; }
+    .switch a { color: #00bcd4; text-decoration: none; }
+    .switch a:hover { color: #4caf50; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Login</h2>
+    <form id="login-form">
+      <label for="login-username">Email</label>
+      <input type="email" id="login-username" name="username" required placeholder="Enter your email">
+      <label for="login-password">Password</label>
+      <input type="password" id="login-password" name="password" required>
+      <label for="login-role">Role</label>
+      <select id="login-role" name="role" required>
+        <option value="" disabled selected>Select role</option>
+        <option value="student">Student</option>
+        <option value="faculty">Faculty</option>
+      </select>
+      <button type="submit">Login</button>
+    </form>
+    <div class="switch">
+      Don't have an account? <a href="register.html" target="_blank">Register</a>
+    </div>
+    <div style="text-align:center;margin-top:10px;">
+      <a href="#" id="forgot-password-link" style="color:#00bcd4;text-decoration:underline;">Forgot Password?</a>
+    </div>
+    <div id="login-msg" style="margin-top:18px;color:#d32f2f;text-align:center;"></div>
+  </div>
+
+  <script>
+    // ✅ LocalStorage Based Login
+    document.getElementById('login-form').onsubmit = function(e) {
+      e.preventDefault();
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value;
+      const role = document.getElementById('login-role').value;
+      const msgDiv = document.getElementById('login-msg');
+
+      if (!role) return msgDiv.innerText = 'Please select a role.';
+      if (!/^\S+@\S+\.\S+$/.test(username)) return msgDiv.innerText = 'Enter a valid email.';
+      if (password.length < 8) return msgDiv.innerText = 'Password must be at least 8 characters.';
+
+      const key = `user:${username}`;
+      const user = JSON.parse(localStorage.getItem(key) || '{}');
+
+      if (user.username === username && user.password === password && user.role === role) {
+        msgDiv.style.color = '#388e3c';
+        msgDiv.innerText = 'Login successful! Redirecting...';
+        if (role === 'student') {
+          window.location.href = 'student.html';
+        } else if (role === 'faculty') {
+          window.location.href = 'faculty.html';
+        }
+      } else {
+        msgDiv.style.color = '#d32f2f';
+        msgDiv.innerText = 'Invalid credentials. Please check your details.';
+      }
+    };
+
+    // Forgot Password Modal Logic (unchanged, already LocalStorage-based)
+    const forgotLink = document.getElementById('forgot-password-link');
+    let generatedOTP = '';
+
+    forgotLink.onclick = function(e) {
+      e.preventDefault();
+      showForgotModal();
+    };
+
+    function showForgotModal() {
+      let modal = document.getElementById('forgot-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'forgot-modal';
+        modal.style.position = 'fixed';
+        modal.style.top = '0';
+        modal.style.left = '0';
+        modal.style.width = '100vw';
+        modal.style.height = '100vh';
+        modal.style.background = 'rgba(0,0,0,0.3)';
+        modal.style.display = 'flex';
+        modal.style.alignItems = 'center';
+        modal.style.justifyContent = 'center';
+        modal.innerHTML = `
+          <div style="background:#fff;padding:32px 24px;border-radius:10px;min-width:320px;max-width:90vw;box-shadow:0 4px 16px rgba(0,0,0,0.18);text-align:center;">
+            <h3 style="color:#00bcd4;">Reset Password</h3>
+            <div id="forgot-step1">
+              <input type="email" id="forgot-email" placeholder="Enter registered email" style="width:90%;padding:8px;margin:10px 0;border-radius:5px;border:1px solid #ccc;">
+              <button id="send-otp-btn" style="margin-top:10px;width:100%;background:#00bcd4;color:#fff;border:none;padding:10px;border-radius:5px;">Send OTP</button>
+            </div>
+            <div id="forgot-step2" style="display:none;">
+              <input type="text" id="otp-input" placeholder="Enter OTP" style="width:90%;padding:8px;margin:10px 0;border-radius:5px;border:1px solid #ccc;">
+              <button id="verify-otp-btn" style="margin-top:10px;width:100%;background:#4caf50;color:#fff;border:none;padding:10px;border-radius:5px;">Verify OTP</button>
+            </div>
+            <div id="forgot-step3" style="display:none;">
+              <input type="password" id="new-password" placeholder="Enter new password" style="width:90%;padding:8px;margin:10px 0;border-radius:5px;border:1px solid #ccc;">
+              <button id="reset-password-btn" style="margin-top:10px;width:100%;background:#00bcd4;color:#fff;border:none;padding:10px;border-radius:5px;">Reset Password</button>
+            </div>
+            <div id="forgot-result" style="margin-top:12px;color:#d32f2f;"></div>
+            <button id="close-forgot-modal" style="margin-top:18px;background:#d32f2f;color:#fff;border:none;padding:8px 18px;border-radius:5px;">Close</button>
+          </div>
+        `;
+        document.body.appendChild(modal);
+
+        document.getElementById('close-forgot-modal').onclick = () => modal.remove();
+
+        document.getElementById('send-otp-btn').onclick = function() {
+          const email = document.getElementById('forgot-email').value.trim();
+          const resultDiv = document.getElementById('forgot-result');
+          if (!/^\S+@\S+\.\S+$/.test(email)) {
+            resultDiv.innerText = 'Enter a valid email.';
+            return;
+          }
+          let found = false;
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key.startsWith('user:')) {
+              const user = JSON.parse(localStorage.getItem(key));
+              if (user.username === email) {
+                found = true;
+                break;
+              }
+            }
+          }
+          if (!found) {
+            resultDiv.innerText = 'No user found with this email.';
+            return;
+          }
+          generatedOTP = Math.floor(100000 + Math.random() * 900000).toString();
+          resultDiv.style.color = '#388e3c';
+          resultDiv.innerText = 'OTP sent (demo): ' + generatedOTP;
+          document.getElementById('forgot-step1').style.display = 'none';
+          document.getElementById('forgot-step2').style.display = 'block';
+          modal.dataset.resetEmail = email;
+        };
+
+        document.getElementById('verify-otp-btn').onclick = function() {
+          const otp = document.getElementById('otp-input').value.trim();
+          const resultDiv = document.getElementById('forgot-result');
+          if (otp === generatedOTP) {
+            resultDiv.style.color = '#388e3c';
+            resultDiv.innerText = 'OTP verified. Enter new password.';
+            document.getElementById('forgot-step2').style.display = 'none';
+            document.getElementById('forgot-step3').style.display = 'block';
+          } else {
+            resultDiv.style.color = '#d32f2f';
+            resultDiv.innerText = 'Invalid OTP.';
+          }
+        };
+
+        document.getElementById('reset-password-btn').onclick = function() {
+          const newPwd = document.getElementById('new-password').value;
+          const resultDiv = document.getElementById('forgot-result');
+          if (newPwd.length < 8 || !/[A-Z]/.test(newPwd) || !/[a-z]/.test(newPwd) || !/[0-9]/.test(newPwd) || !/[^A-Za-z0-9]/.test(newPwd)) {
+            resultDiv.style.color = '#d32f2f';
+            resultDiv.innerText = 'Password must be strong.';
+            return;
+          }
+          let updated = false;
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key.startsWith('user:')) {
+              const user = JSON.parse(localStorage.getItem(key));
+              if (user.username === modal.dataset.resetEmail) {
+                user.password = newPwd;
+                localStorage.setItem(key, JSON.stringify(user));
+                updated = true;
+                break;
+              }
+            }
+          }
+          if (updated) {
+            resultDiv.style.color = '#388e3c';
+            resultDiv.innerText = 'Password reset successful! Login again.';
+            document.getElementById('forgot-step3').style.display = 'none';
+          } else {
+            resultDiv.style.color = '#d32f2f';
+            resultDiv.innerText = 'Error resetting password.';
+          }
+        };
+      } else {
+        modal.style.display = 'flex';
+      }
+    }
+  </script>
+</body>
+</html>

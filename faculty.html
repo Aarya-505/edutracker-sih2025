@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Faculty Dashboard - EduTracker</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f7fa; margin: 0; }
+    .container { max-width: 900px; margin: 40px auto; background: #fff; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.10); padding: 32px; }
+    h2 { color: #00bcd4; text-align: center; }
+    table { width: 100%; border-collapse: collapse; margin-top: 24px; }
+    th, td { padding: 14px 10px; text-align: left; }
+    th { background: #e0f7fa; color: #00796b; font-weight: 600; }
+    tr { border-bottom: 1px solid #e0e0e0; }
+    .status-pending { color: #ff9800; font-weight: 600; display: flex; align-items: center; }
+    .status-approved { color: #4caf50; font-weight: 600; display: flex; align-items: center; }
+    .status-rejected { color: #d32f2f; font-weight: 600; display: flex; align-items: center; }
+    .action-btn { border: none; border-radius: 6px; padding: 7px 18px; font-size: 1rem; margin-right: 8px; cursor: pointer; }
+    .approve-btn { background: #4caf50; color: #fff; }
+    .reject-btn { background: #d32f2f; color: #fff; }
+    .action-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .search-bar { margin-bottom: 18px; display: flex; justify-content: flex-end; }
+    .search-bar input { padding: 8px 12px; border-radius: 6px; border: 1px solid #ccc; width: 220px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2>Faculty Dashboard</h2>
+      <span id="faculty-id" style="font-weight:600;color:#00796b;margin-left:24px;"></span>
+      <button onclick="window.location.href='index.html'" style="margin-left:24px;background:#00bcd4;color:#fff;border:none;border-radius:6px;padding:8px 18px;font-size:1rem;">Home</button>
+    </div>
+    <div class="search-bar" style="align-items:center;">
+      <input type="text" id="search-input" placeholder="Search by student ID...">
+    </div>
+    <table id="achievements-table">
+      <thead>
+        <tr>
+          <th>STUDENT</th>
+          <th>ACTIVITY</th>
+          <th>TYPE</th>
+          <th>CERTIFICATE</th>
+          <th>STATUS</th>
+        </tr>
+      </thead>
+      <tbody id="achievements-body">
+        <!-- Rows will be inserted here -->
+      </tbody>
+    </table>
+  </div>
+  <script>
+    async function getFacultyId() {
+      // Try to get faculty id from backend session
+      const res = await fetch('/login', { credentials: 'include' });
+      try {
+        const data = await res.json();
+        if (data && data.role === 'faculty' && data.msg) {
+          document.getElementById('faculty-id').textContent = `Faculty ID: ${data.username || ''}`;
+        } else if (data && data.role === 'faculty' && data.username) {
+          document.getElementById('faculty-id').textContent = `Faculty ID: ${data.username}`;
+        }
+      } catch {}
+    }
+    function fetchAchievements() {
+      // Read all achievements from localStorage
+      return JSON.parse(localStorage.getItem('allAchievements') || '[]');
+    }
+    function statusCell(status) {
+      if (status === 'pending') return `<span class="status-pending">⏳ Pending</span>`;
+      if (status === 'approved') return `<span class="status-approved">💎 Approved</span>`;
+      if (status === 'rejected') return `<span class="status-rejected">❌ Rejected</span>`;
+      return status;
+    }
+    function actionButtons(activity) {
+      if (activity.approval === null || activity.approval === undefined) {
+        return `<button class="action-btn approve-btn" onclick="approveActivity(${activity.id})">Validate</button>
+                <button class="action-btn reject-btn" onclick="rejectActivity(${activity.id})">Don't Validate</button>`;
+      } else if (activity.approval === true) {
+        return `<button class="action-btn reject-btn" onclick="rejectActivity(${activity.id})">Don't Validate</button>`;
+      } else if (activity.approval === false) {
+        return `<button class="action-btn approve-btn" onclick="approveActivity(${activity.id})">Validate</button>`;
+      }
+      return '';
+    }
+    function renderTable(activities) {
+      const tbody = document.getElementById('achievements-body');
+      tbody.innerHTML = '';
+      if (!activities.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#888;font-style:italic;">No activities yet.</td></tr>';
+        return;
+      }
+      for (const act of activities) {
+        tbody.innerHTML += `
+          <tr>
+            <td>${act.studentId}</td>
+            <td>${act.title}</td>
+            <td>${act.type || ''}</td>
+            <td><a href="${act.fileUrl}" target="_blank">View</a></td>
+            <td style="display:flex;align-items:center;gap:10px;">
+              ${statusCell(act.approval === true ? 'approved' : act.approval === false ? 'rejected' : 'pending')}
+              ${actionButtons(act)}
+            </td>
+          </tr>
+        `;
+      }
+    }
+    function approveActivity(id) {
+      const all = fetchAchievements();
+      const idx = all.findIndex(a => a.id === id);
+      if (idx !== -1) {
+        all[idx].approval = true;
+        localStorage.setItem('allAchievements', JSON.stringify(all));
+        renderTable(fetchAchievements());
+        window.dispatchEvent(new Event('storage'));
+      }
+    }
+    function rejectActivity(id) {
+      const all = fetchAchievements();
+      const idx = all.findIndex(a => a.id === id);
+      if (idx !== -1) {
+        all[idx].approval = false;
+        localStorage.setItem('allAchievements', JSON.stringify(all));
+        renderTable(fetchAchievements());
+        window.dispatchEvent(new Event('storage'));
+      }
+    }
+    function loadAchievements() {
+      let activities = fetchAchievements();
+      const searchVal = document.getElementById('search-input').value.trim();
+      if (searchVal) {
+        activities = activities.filter(a => a.studentId.includes(searchVal));
+      }
+      renderTable(activities);
+    }
+    document.getElementById('search-input').addEventListener('input', loadAchievements);
+    window.approveActivity = approveActivity;
+    window.rejectActivity = rejectActivity;
+    window.addEventListener('storage', function(e) {
+      if (!e || e.key === 'allAchievements') loadAchievements();
+    });
+    getFacultyId();
+    loadAchievements();
+  </script>
+</body>
+</html>
